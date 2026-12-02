@@ -1,0 +1,9 @@
+lab.env
+timeline.md
+wazuh/wazuh-install.sh
+wazuh/wazuh-install-files.tar
+
+# local course files
+docs/*.pdf
+docs/Screenshot*
+docs/vm-setup-steps.txt

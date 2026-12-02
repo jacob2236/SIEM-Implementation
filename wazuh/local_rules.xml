@@ -1,0 +1,75 @@
+<group name="lab_detection,">
+
+  <rule id="100100" level="5">
+    <if_sid>60122</if_sid>
+    <description>LAB-D1 Failed Windows logon for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress)</description>
+    <mitre><id>T1110</id></mitre>
+    <!-- authentication_failed keeps Wazuh's built-in correlation 60204 working -->
+    <group>authentication_failed,failed_login,</group>
+  </rule>
+
+  <rule id="100101" level="10" frequency="5" timeframe="120" ignore="60">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>LAB-D2 Brute force: 5+ failed Windows logons from $(win.eventdata.ipAddress) within 2 minutes</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>authentication_failures,failed_login,</group>
+  </rule>
+
+  <rule id="100110" level="5">
+    <if_sid>5710, 5716, 5760</if_sid>
+    <description>LAB-D3 Failed SSH logon for $(srcuser) from $(srcip)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>authentication_failed,failed_login,</group>
+  </rule>
+
+  <rule id="100111" level="10" frequency="5" timeframe="120" ignore="60">
+    <if_matched_sid>100110</if_matched_sid>
+    <same_source_ip />
+    <description>LAB-D4 Brute force: 5+ failed SSH logons from $(srcip) within 2 minutes</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>authentication_failures,failed_login,</group>
+  </rule>
+
+  <rule id="100120" level="8">
+    <if_sid>60109</if_sid>
+    <field name="win.system.eventID">^4720$</field>
+    <description>LAB-D5 New Windows user $(win.eventdata.targetUserName) created by $(win.eventdata.subjectUserName)</description>
+    <mitre><id>T1136.001</id></mitre>
+    <group>account_created,</group>
+  </rule>
+
+  <rule id="100121" level="12">
+    <if_sid>60154</if_sid>
+    <field name="win.system.eventID">^4732$</field>
+    <description>LAB-D6 Account $(win.eventdata.memberSid) added to local Administrators by $(win.eventdata.subjectUserName)</description>
+    <mitre><id>T1098</id></mitre>
+    <group>admin_added,</group>
+  </rule>
+
+  <rule id="100122" level="14" timeframe="300">
+    <if_sid>100121</if_sid>
+    <if_matched_sid>100120</if_matched_sid>
+    <same_field>win.eventdata.subjectUserName</same_field>
+    <description>LAB-D7 New administrator account: $(win.eventdata.subjectUserName) created an account and added $(win.eventdata.memberSid) to Administrators</description>
+    <mitre><id>T1136.001</id><id>T1098</id></mitre>
+    <group>account_created,admin_added,</group>
+  </rule>
+
+  <!-- Level 1: below log_alert_level so it is not indexed, but unlike level 0 it is tracked for correlation -->
+  <rule id="100130" level="1">
+    <if_sid>60104</if_sid>
+    <field name="win.system.eventID">^5152$|^5157$</field>
+    <description>LAB Windows Firewall blocked traffic from $(win.eventdata.sourceAddress) to port $(win.eventdata.destPort)</description>
+  </rule>
+
+  <rule id="100131" level="10" frequency="15" timeframe="60" ignore="120">
+    <if_matched_sid>100130</if_matched_sid>
+    <same_field>win.eventdata.sourceAddress</same_field>
+    <different_field>win.eventdata.destPort</different_field>
+    <description>LAB-D8 Port scan: $(win.eventdata.sourceAddress) hit 15+ different blocked ports within 60 seconds</description>
+    <mitre><id>T1046</id></mitre>
+    <group>scan,</group>
+  </rule>
+
+</group>
